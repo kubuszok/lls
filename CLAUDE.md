@@ -46,6 +46,10 @@ meta-build (`project/build.sbt`), where the generator calls it, and as the publi
 
 - JDK 25; the generated code depends on the JDK major.
 - sbt only as `sbt --client "<tasks joined with ;>"`, one quoted string. Never bare `sbt`.
+  The `sbt` plugin (kubuszok/agent-skills, enabled in `.claude/settings.json`) enforces this, shuts the
+  worktree's server down when a session or subagent ends, and documents the server and sbt 2 caching
+  in its `sbt-server` / `sbt-gotchas` skills. The `metals` plugin provides the `metals` MCP server
+  (one `metals-mcp` per worktree; see its `metals-mcp` skill).
 - Before any push: commit, then `sbt --client verifyLocal` (JVM, Scala.js and Scala Native tests;
   records the verified commit in `target/local-verification`). The plugin's hook refuses a push
   without it.

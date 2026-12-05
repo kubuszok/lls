@@ -3,7 +3,7 @@
     "CLAUDE_CODE_SUPPRESS_SESSION_ATTRIBUTION": "1"
   },
   "permissions": {
-    "allow": ["Bash", "mcp__metals__*", "WebFetch", "WebSearch"]
+    "allow": ["Bash", "mcp__plugin_metals_metals__*", "WebFetch", "WebSearch"]
   },
   "extraKnownMarketplaces": {
     "kubuszok": { "source": { "source": "github", "repo": "kubuszok/agent-skills" } }
@@ -11,9 +11,11 @@
   "enabledPlugins": {
     "sbt-kubuszok@kubuszok": true,
     "baltic-porter@kubuszok": true,
-    "re-scale-porting@kubuszok": true
+    "re-scale-porting@kubuszok": true,
+    "sbt@kubuszok": true,
+    "metals@kubuszok": true
   },
-  "enabledMcpjsonServers": ["metals"],
+  "disabledMcpjsonServers": ["metals"],
   "enableAllProjectMcpServers": true,
   "attribution": {
     "commit": "",
