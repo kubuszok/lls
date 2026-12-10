@@ -38,10 +38,13 @@ else:
     server.write_text(sys.argv[2])
 if config.get("fail"):
     sys.exit(7)
-if tasks == "show ThisBuild / version":
+if tasks == "show lls/version":
     print("[info] " + config["version"])
     sys.exit(0)
-if tasks == "publishLocal":
+if tasks == "show ThisBuild / version":
+    print("[info] " + config["pin"])
+    sys.exit(0)
+if tasks == "root/publishLocal":
     coordinates = [(m, s) for m in ("lls", "lls-io") for s in ("_3", "_sjs1_3", "_native0.5_3")] + [("lls-port", "_3")]
     for module, suffix in coordinates:
         if config.get("missing_artifact") and module == "lls-port":
@@ -205,6 +208,7 @@ class AdapterTest(unittest.TestCase):
     def test_version_is_actual_consumer_dynver(self):
         self.assertEqual(self.call("version")["version"], VERSION)
         self.assertNotEqual(VERSION, self.head + "-SNAPSHOT")
+        self.assertEqual([call[1] for call in self.calls()], ["shutdown", "show lls/version", "shutdown"])
 
     def test_central_gate_clears_surviving_wrong_ivy_server_before_task(self):
         (self.root / "target/fake-server-ivy").write_text("/previous/local/ivy")
@@ -219,11 +223,12 @@ class AdapterTest(unittest.TestCase):
 
     def test_publication_manifest_includes_jvm_policy_and_no_bench_or_fake_platforms(self):
         self.call("publish-local", success=False, version=NEW)
-        self.assertNotIn("publishLocal", [call[1] for call in self.calls()])
+        self.assertNotIn("root/publishLocal", [call[1] for call in self.calls()])
         result = self.call("publish-local", version=VERSION)
         self.assertEqual({a["artifact"] for a in result["artifacts"]}, {m+s for m,s in adapter.PUBLICATIONS})
         self.assertEqual(len(result["artifacts"]), 7)
         self.assertTrue(all(a["version"] == VERSION for a in result["artifacts"]))
+        self.assertEqual([call[1] for call in self.calls()[-5:]], ["shutdown", "show lls/version", "shutdown", "root/publishLocal", "shutdown"])
 
     def test_stale_policy_engine_dependency_refuses_publication(self):
         self.configure(stale_policy=True)
@@ -232,7 +237,7 @@ class AdapterTest(unittest.TestCase):
     def test_complete_receipt_reconciles_then_detects_hash_drift(self):
         result = self.call("publish-local", version=VERSION)
         self.assertTrue(self.call("publish-local", version=VERSION)["reconciled"])
-        self.assertEqual(sum(call[1] == "publishLocal" for call in self.calls()), 1)
+        self.assertEqual(sum(call[1] == "root/publishLocal" for call in self.calls()), 1)
         Path(result["artifacts"][0]["jar"]).write_bytes(b"corrupt")
         self.call("publish-local", success=False, version=VERSION)
 

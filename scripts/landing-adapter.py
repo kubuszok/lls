@@ -22,7 +22,8 @@ CHECKS = (["Scalafmt check", "Generate port (Baltic Porter)"]
           + [f"JVM tests ({p})" for p in PLATFORMS]
           + ["Scala.js tests"]
           + [f"Native tests ({p})" for p in PLATFORMS[:-1]])
-VERSION_COMMAND = "show ThisBuild / version"
+VERSION_COMMAND = "show lls/version"
+PUBLISH_TASK = "root/publishLocal"
 
 
 def require(condition, message):
@@ -80,6 +81,7 @@ def describe(checkout):
     pins = pin_data(checkout)[2]
     return {"pins": pins, "pin_paths": sorted(set(PIN_FILES.values())), "required_checks": CHECKS,
             "version_lock_satisfied": True, "runtime": {"mode": "vendored", "pin": ENGINE},
+            "publication_task": PUBLISH_TASK, "version_probe": VERSION_COMMAND,
             "dependency_pin_groups": {"engine": [ENGINE]},
             "toolchain": {"java": "25.0.2-zulu", "pin_path": ".sdkmanrc"},
             "workflows": [{"path": ".github/workflows/ci.yml", "name": "CI", "events": ["pull_request", "push"]},
@@ -183,7 +185,7 @@ def owned_build(launcher, checkout, tasks, log, expected_version=None, before_pu
                 require(prior.returncode == 0, f"pre-start owned sbt shutdown failed; see {log}")
                 if after_pre_start:
                     after_pre_start()
-                if task == "publishLocal" and before_publish:
+                if task == PUBLISH_TASK and before_publish:
                     before_publish()
                 result = subprocess.run(launcher + [str(checkout), task], stdout=output, stderr=subprocess.STDOUT)
                 require(result.returncode == 0, f"sbt failed; see {log}")
@@ -346,7 +348,7 @@ def publish_local(request, checkout, head):
         require(command(["git", "rev-parse", "HEAD"], checkout) == head and not dirty(checkout), "source changed during reconciliation")
         return {**receipt, "reconciled": True}
     marker = evidence / "lls-publication-attempt.json"
-    owned_build(launcher, checkout, [VERSION_COMMAND, "publishLocal"], evidence / "publish-local.log", expected_version=version,
+    owned_build(launcher, checkout, [VERSION_COMMAND, PUBLISH_TASK], evidence / "publish-local.log", expected_version=version,
                 before_publish=lambda: prepare_publication(marker, identity, ivy, roots))
     require(command(["git", "rev-parse", "HEAD"], checkout) == head and not dirty(checkout), "source changed during publication")
     artifacts = []
