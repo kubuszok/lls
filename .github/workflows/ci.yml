@@ -153,7 +153,8 @@ jobs:
 
       - name: Install Scala Native system dependencies (Windows)
         if: runner.os == 'Windows'
-        run: choco install llvm --yes
+        # Upgrade the runner's LLVM: MSVC 14.52 headers reject its preinstalled Clang 20 (STL1000).
+        run: choco upgrade llvm --yes
 
       - name: Run Scala Native tests
         run: sbt test-native-3
