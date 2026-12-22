@@ -8,4 +8,4 @@ addSbtPlugin("com.github.sbt" % "sbt-jmh" % "0.4.9")
 // lls's own (lls-port/, compiled into this meta-build by project/build.sbt). The `lls-port` module in
 // build.sbt reads this same pin.
 resolvers += "Central Portal Snapshots" at "https://central.sonatype.com/repository/maven-snapshots"
-libraryDependencies += "com.kubuszok" %% "balticporter-engine" % "3fb3acf1b494228103603b35ef4505868b383120-SNAPSHOT"
+libraryDependencies += "com.kubuszok" %% "balticporter-engine" % "a7f15ef8a7b0c2a61b43a73985b3e94bf3c81ebe-SNAPSHOT"
