@@ -30,6 +30,48 @@ jobs:
       - name: Check formatting
         run: sbt "scalafmtCheckAll; scalafmtSbtCheck"
 
+  # ─── Platform matrices ─────────────────────────────────────────────
+
+  # macOS runners are scarce (pull requests waited hours for one that never came): pull requests
+  # skip the macos-latest legs, master pushes run every leg.
+  matrices:
+    name: Platform matrices
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jvm: ${{ steps.m.outputs.jvm }}
+      native: ${{ steps.m.outputs.native }}
+    steps:
+      - id: m
+        env:
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          jvm='[
+            {"os":"ubuntu-latest","label":"linux-x86_64"},
+            {"os":"ubuntu-24.04-arm","label":"linux-aarch64"},
+            {"os":"macos-latest","label":"macos-x86_64","architecture":"x64"},
+            {"os":"macos-latest","label":"macos-aarch64"},
+            {"os":"windows-latest","label":"windows-x86_64"},
+            {"os":"windows-11-arm","label":"windows-aarch64","architecture":"aarch64"}
+          ]'
+          native='[
+            {"os":"ubuntu-latest","label":"linux-x86_64"},
+            {"os":"ubuntu-24.04-arm","label":"linux-aarch64"},
+            {"os":"macos-latest","label":"macos-x86_64","architecture":"x64"},
+            {"os":"macos-latest","label":"macos-aarch64"},
+            {"os":"windows-latest","label":"windows-x86_64"}
+          ]'
+          emit() {
+            if [ "$IS_PR" = "true" ]; then
+              jq -c 'map(select(.os | startswith("macos") | not))' <<<"$2"
+            else
+              jq -c . <<<"$2"
+            fi | sed "s/^/$1=/" >> "$GITHUB_OUTPUT"
+          }
+          emit jvm "$jvm"
+          emit native "$native"
+
   # ─── Generate (Baltic Porter) ───────────────────────────────────────
 
   generate:
@@ -51,26 +93,12 @@ jobs:
 
   test-jvm:
     name: JVM tests (${{ matrix.label }})
-    needs: [generate]
+    needs: [matrices, generate]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            label: linux-x86_64
-          - os: ubuntu-24.04-arm
-            label: linux-aarch64
-          - os: macos-latest
-            label: macos-x86_64
-            architecture: x64
-          - os: macos-latest
-            label: macos-aarch64
-          - os: windows-latest
-            label: windows-x86_64
-          - os: windows-11-arm
-            label: windows-aarch64
-            architecture: aarch64
+        include: ${{ fromJSON(needs.matrices.outputs.jvm) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -117,23 +145,12 @@ jobs:
 
   test-native:
     name: Native tests (${{ matrix.label }})
-    needs: [generate]
+    needs: [matrices, generate]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            label: linux-x86_64
-          - os: ubuntu-24.04-arm
-            label: linux-aarch64
-          - os: macos-latest
-            label: macos-x86_64
-            architecture: x64
-          - os: macos-latest
-            label: macos-aarch64
-          - os: windows-latest
-            label: windows-x86_64
+        include: ${{ fromJSON(needs.matrices.outputs.native) }}
     steps:
       - uses: actions/checkout@v7
 
